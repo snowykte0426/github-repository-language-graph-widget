@@ -153,7 +153,8 @@ function renderCard(languages, owner, repo, theme = 'auto', langsCount = 20, car
   const titleFontSize = W >= 450 ? 15 : W >= 380 ? 13 : 11;
   // Max chars for title: available width minus some padding, divided by char width
   const titleMaxChars = Math.floor((innerW - 10) / CHAR_W[titleFontSize]);
-  const rawTitle = `${owner}/${repo} — Languages`;
+  const subject = repo ? `${owner}/${repo}` : `@${owner}`;
+  const rawTitle = `${subject} — Languages`;
   const titleText = escapeXml(truncate(rawTitle, titleMaxChars));
 
   // Two columns only if card is wide enough and there are enough languages
@@ -190,7 +191,7 @@ function renderCard(languages, owner, repo, theme = 'auto', langsCount = 20, car
     </g>`;
   });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${HEIGHT}" viewBox="0 0 ${W} ${HEIGHT}" role="img" aria-label="Language stats for ${escapeXml(owner)}/${escapeXml(repo)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${HEIGHT}" viewBox="0 0 ${W} ${HEIGHT}" role="img" aria-label="Language stats for ${escapeXml(subject)}">
   ${themeStyles}
   <defs>
     <clipPath id="bar-clip">
