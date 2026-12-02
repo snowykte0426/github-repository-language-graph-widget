@@ -2,48 +2,38 @@
 
 English | [한국어](README.ko.md)
 
-SVG language statistics widget for a **specific GitHub repository**. Embed it in any README.
+Language stats by bytes for a GitHub profile or repository.
 
-![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=snowykte0426&repo=github-repository-language-graph-widget)
+![Repository languages](https://github-repository-language-graph-wi.vercel.app/api?username=snowykte0426&repo=github-repository-language-graph-widget)
 
 ## Usage
 
-```
-https://github-repository-language-graph-wi.vercel.app/api?username={owner}&repo={repo}
-```
-
-Embed in your README:
-
 ```markdown
-![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=owner&repo=repo)
+![Languages](https://github-repository-language-graph-wi.vercel.app/api?username=snowykte0426)
+```
+
+**Profile filters**
+
+```text
+/api?username=snowykte0426&include_forks=true&exclude_repos=archive,dotfiles
 ```
 
 ## Parameters
 
-| Parameter     | Description                                                                        | Default |
-|---------------|------------------------------------------------------------------------------------|---------|
-| `username`    | Repository owner **(required)**                                                    | -       |
-| `repo`        | Repository name **(required)**                                                     | -       |
-| `theme`       | Card theme, see [Themes](#themes) (`auto` follows the viewer's device preference)  | `auto`  |
-| `langs_count` | Number of languages to show (max 100, rest grouped as Other)                       | `20`    |
-| `width`       | Card width in px (min 300, max 1000)                                               | `495`   |
-| `precision`   | Decimal places for percentages (0-6)                                               | `1`     |
-
-## Examples
-
-```markdown
-![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=vercel&repo=next.js&theme=dark)
-
-![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=torvalds&repo=linux&langs_count=5)
-```
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `username` | GitHub account name (required) | — |
+| `repo` | Repository name. Omit to use the account’s public repositories. | — |
+| `include_forks` | Include forks in profile totals | `false` |
+| `exclude_repos` | Repository names to omit from profile totals, comma-separated | — |
+| `theme` | [Card theme](#themes) | `auto` |
+| `langs_count` | Languages shown (1–100), remainder grouped as Other | `20` |
+| `width` | Card width in pixels (300–1000) | `495` |
+| `precision` | Decimal places (0–6) | `1` |
 
 ## Themes
 
 `auto`, `light`, `dark`, `github_dark_dimmed`, `dracula`, `nord`, `tokyonight`, `one_dark`, `monokai`, `gruvbox`, `gruvbox_light`, `solarized_dark`, `solarized_light`, `catppuccin_mocha`, `catppuccin_latte`, `rose_pine`
-
-```md
-![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=vercel&repo=next.js&theme=tokyonight)
-```
 
 ## License
 

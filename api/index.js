@@ -50,7 +50,10 @@ module.exports = async function handler(req, res) {
   }
 
   const username  = (urlObj.searchParams.get('username') || '').trim();
-  const repo      = (urlObj.searchParams.get('repo')     || '').trim();
+  const repo      = urlObj.searchParams.get('repo')?.trim();
+  const includeForks = urlObj.searchParams.get('include_forks') ?? 'false';
+  const excludeRepos = (urlObj.searchParams.get('exclude_repos') || '')
+    .split(',').map(name => name.trim()).filter(Boolean);
   const theme     = urlObj.searchParams.get('theme') || DEFAULT_THEME;
   const langsRaw   = urlObj.searchParams.get('langs_count');
   const langsCount = langsRaw ? Math.min(Math.max(1, parseInt(langsRaw, 10) || 20), 100) : 20;
@@ -59,17 +62,23 @@ module.exports = async function handler(req, res) {
   const parsedPrecision = Number.parseInt(urlObj.searchParams.get('precision'), 10);
   const precision = Math.min(Math.max(Number.isNaN(parsedPrecision) ? 1 : parsedPrecision, 0), 6);
 
-  if (!username || !repo) {
-    return sendError(res, 400, 'Missing required query parameters: username, repo');
+  if (!username) {
+    return sendError(res, 400, 'Missing required query parameter: username');
   }
-  if (!SAFE_NAME.test(username) || !SAFE_NAME.test(repo)) {
+  if (!SAFE_NAME.test(username) || (repo !== undefined && !SAFE_NAME.test(repo))) {
     return sendError(res, 400, 'Invalid username or repo name');
+  }
+  if (!repo && !['true', 'false'].includes(includeForks)) {
+    return sendError(res, 400, 'include_forks must be true or false');
+  }
+  if (!repo && excludeRepos.some(name => !SAFE_NAME.test(name))) {
+    return sendError(res, 400, 'exclude_repos must contain repository names');
   }
 
   const resolvedTheme = ALLOWED_THEMES.has(theme) ? theme : DEFAULT_THEME;
 
   try {
-    const languages = await fetchLanguages(username, repo);
+    const languages = await fetchLanguages(username, repo, { includeForks: includeForks === 'true', excludeRepos });
     const svg = renderCard(languages, username, repo, resolvedTheme, langsCount, cardWidth, precision);
 
     res.writeHead(200, {
@@ -171,17 +180,17 @@ function landingPage() {
 <body>
   <div class="container">
     <h1>GitHub Repository Language Graph</h1>
-    <p class="subtitle">SVG language statistics for a GitHub repository, with automatic detection of umjunsik-lang, Aheui, Hyeo-ung, ArnoldC, Chef and Chicken.</p>
+    <p class="subtitle">GitHub language stats by bytes. Profile cards use public repositories.</p>
 
     <div class="preview">
       <img src="/preview.svg" alt="Language stats for vercel/next.js" />
     </div>
 
     <div class="section">
-      <h2>Usage</h2>
-      <div class="code-block">/api?username={owner}&amp;repo={repo}</div>
-      <p style="color:#8b949e;font-size:13px;">Embed in your README:</p>
-      <div class="code-block" style="color:#a5d6ff;">![Language Stats](https://github-repository-language-graph-wi.vercel.app/api?username=owner&amp;repo=repo)</div>
+      <h2>README embed</h2>
+      <pre class="code-block"><code>![Languages](https://github-repository-language-graph-wi.vercel.app/api?username=snowykte0426)</code></pre>
+      <h2>Profile with filters</h2>
+      <pre class="code-block"><code>/api?username=snowykte0426&amp;include_forks=true&amp;exclude_repos=archive,dotfiles</code></pre>
     </div>
 
     <div class="section">
@@ -189,24 +198,19 @@ function landingPage() {
       <table>
         <thead><tr><th>Parameter</th><th>Description</th><th>Default</th></tr></thead>
         <tbody>
-          <tr><td>username</td><td>Repository owner (required)</td><td>-</td></tr>
-          <tr><td>repo</td><td>Repository name (required)</td><td>-</td></tr>
-          <tr><td>theme</td><td>${THEME_NAMES.map(n => `<span class="badge">${n}</span>`).join(' ')}<br/><span style="color:#8b949e;">auto follows the viewer's device preference</span></td><td>auto</td></tr>
-          <tr><td>langs_count</td><td>Number of languages to display (max 100, rest grouped as Other)</td><td>20</td></tr>
-          <tr><td>width</td><td>Card width in px (min 300, max 1000). Title &amp; names auto-scale</td><td>495</td></tr>
-          <tr><td>precision</td><td>Decimal places for percentages (0-6)</td><td>1</td></tr>
+          <tr><td>username</td><td>GitHub account name (required)</td><td>-</td></tr>
+          <tr><td>repo</td><td>Repository name. Omit for a profile card.</td><td>-</td></tr>
+          <tr><td>include_forks</td><td>Include forks in profile totals</td><td>false</td></tr>
+          <tr><td>exclude_repos</td><td>Repository names to omit from profile totals, comma-separated</td><td>-</td></tr>
+          <tr><td>theme</td><td><details><summary>Available themes</summary>${THEME_NAMES.map(n => `<span class="badge">${n}</span>`).join(' ')}</details></td><td>auto</td></tr>
+          <tr><td>langs_count</td><td>Languages shown (1–100), remainder grouped as Other</td><td>20</td></tr>
+          <tr><td>width</td><td>Card width (300–1000 px)</td><td>495</td></tr>
+          <tr><td>precision</td><td>Decimal places (0–6)</td><td>1</td></tr>
         </tbody>
       </table>
     </div>
 
-    <div class="section">
-      <h2>Examples</h2>
-      <div class="code-block">/api?username=torvalds&amp;repo=linux&amp;theme=auto
-/api?username=microsoft&amp;repo=vscode&amp;theme=light&amp;langs_count=5
-/api?username=vercel&amp;repo=next.js&amp;theme=tokyonight</div>
-    </div>
-
-    <div class="footer">MIT License · <a href="https://github.com/snowykte0426/github-repository-language-graph" style="color:#484f58;">snowykte0426</a></div>
+    <div class="footer">MIT License · <a href="https://github.com/snowykte0426/github-repository-language-graph-widget" style="color:#484f58;">GitHub</a></div>
   </div>
 </body>
 </html>`;
